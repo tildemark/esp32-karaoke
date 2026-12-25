@@ -40,6 +40,8 @@ class HostHomePage extends StatefulWidget {
 }
 
 class _HostHomePageState extends State<HostHomePage> {
+  static const String _sharedApiKey = 'AIzaSyBZnOpHbjcmiVCneUxBGcCyOl7lfe-K2oc';
+  static const int _sharedSearchLimit = 5;
   static const String _defaultApiKey = String.fromEnvironment('YOUTUBE_API_KEY');
   final TextEditingController _apiKeyController = TextEditingController(
     text: _defaultApiKey,
@@ -52,10 +54,63 @@ class _HostHomePageState extends State<HostHomePage> {
   bool _running = false;
   bool _showApiKeyField = true;
   bool _showQrCodes = true;
+  bool _useSharedApiKey = _defaultApiKey.isEmpty;
   bool _searching = false;
   String? _searchMessage;
   List<Map<String, String>> _searchResults = const [];
+  int _sharedSearchesUsed = 0;
+  int _sharedSearchesBonus = 0;
+  int _searchesRemaining = 100;
   List<Song> _queue = const [];
+
+  int get _effectiveSharedLimit => _sharedSearchLimit + _sharedSearchesBonus;
+  bool get _sharedKeyDisabled => _sharedSearchesUsed >= _effectiveSharedLimit;
+  int get _sharedSearchesRemaining =>
+      (_effectiveSharedLimit - _sharedSearchesUsed)
+          .clamp(0, _effectiveSharedLimit);
+
+  // Placeholder for Google AdMob RewardedAd.
+  // TODO: Integrate `google_mobile_ads` and grant +5 searches inside
+  // `onUserEarnedReward`.
+  void _showRewardedAdPlaceholder() {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF1D2D50),
+        title: const Text('Watch Ad for +5 Searches'),
+        content: const Text(
+          'AdMob placeholder: once configured, watching a rewarded video ad '
+          'will unlock 5 more trial searches.\n\n'
+          'Tap below to simulate earning the reward.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFFFD60A),
+              foregroundColor: const Color(0xFF14213D),
+            ),
+            onPressed: () {
+              Navigator.of(context).pop();
+              setState(() {
+                _sharedSearchesBonus += 5;
+                _useSharedApiKey = true;
+                _server.youtubeApiKey = _activeApiKey;
+                _searchMessage = 'Unlocked +5 trial searches (AdMob placeholder).';
+              });
+            },
+            child: const Text('Simulate Ad (+5)'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String get _activeApiKey =>
+      _useSharedApiKey ? _sharedApiKey : _apiKeyController.text.trim();
 
   @override
   void initState() {
@@ -66,6 +121,11 @@ class _HostHomePageState extends State<HostHomePage> {
       onQueueChanged: (queue) {
         if (mounted) {
           setState(() => _queue = queue);
+        }
+      },
+      onSearchCountChanged: (used, remaining) {
+        if (mounted) {
+          setState(() => _searchesRemaining = remaining);
         }
       },
     );
@@ -81,8 +141,19 @@ class _HostHomePageState extends State<HostHomePage> {
 
   Future<void> _searchSongs() async {
     final term = _searchController.text.trim();
-    final apiKey = _apiKeyController.text.trim();
+    final apiKey = _activeApiKey;
     if (term.isEmpty) return;
+    if (_useSharedApiKey && _sharedKeyDisabled) {
+      setState(() {
+        _useSharedApiKey = false;
+        _server.youtubeApiKey = _activeApiKey;
+        _searchesRemaining = _server.searchesRemainingToday;
+        _searchMessage =
+            'Shared trial limit ($_effectiveSharedLimit searches) reached. Watch an ad for +5 more or enter your own YouTube Data API v3 key.';
+        _searchResults = const [];
+      });
+      return;
+    }
     if (apiKey.isEmpty) {
       setState(() {
         _searchMessage = 'Enter your YouTube API key first.';
@@ -114,11 +185,24 @@ class _HostHomePageState extends State<HostHomePage> {
 
       if (json['error'] != null) {
         final msg = (json['error'] as Map<String, dynamic>)['message'] ?? 'Unknown error';
+        final isQuota = msg.toString().toLowerCase().contains('quota');
         setState(() {
-          _searchMessage = 'Search failed: $msg';
+          _searchMessage = isQuota && _useSharedApiKey
+              ? 'Shared API key quota exhausted. Switch to "Use my own API key" above.'
+              : 'Search failed: $msg';
           _searching = false;
         });
         return;
+      }
+
+      _server.recordSearch(apiKey);
+      if (_useSharedApiKey) {
+        _sharedSearchesUsed++;
+        if (_sharedKeyDisabled) {
+          _useSharedApiKey = false;
+          _server.youtubeApiKey = _activeApiKey;
+          _searchesRemaining = _server.searchesRemainingToday;
+        }
       }
 
       final items = (json['items'] as List<dynamic>? ?? [])
@@ -196,7 +280,7 @@ class _HostHomePageState extends State<HostHomePage> {
       return;
     }
 
-    final apiKey = _apiKeyController.text.trim();
+    final apiKey = _activeApiKey;
     _server.youtubeApiKey = apiKey;
 
     try {
@@ -216,6 +300,69 @@ class _HostHomePageState extends State<HostHomePage> {
     }
   }
 
+  void _showTutorialDialog() {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF1D2D50),
+        title: const Text('SingQ Setup Guide'),
+        content: const SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '1. Output Mic to Windows Speakers',
+                style: TextStyle(
+                  color: Color(0xFFFFD60A),
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                ),
+              ),
+              SizedBox(height: 6),
+              Text(
+                '• Open Sound Settings → More sound settings (or press Win + R and run mmsys.cpl).\n'
+                '• Go to the Recording tab, right-click your microphone, and select Properties.\n'
+                '• Open the Listen tab and check "Listen to this device".\n'
+                '• Open the Advanced (or Enhancements) tab and disable Audio Enhancements.\n'
+                '• Click Apply, then OK.',
+                style: TextStyle(fontSize: 13.5, height: 1.45),
+              ),
+              SizedBox(height: 16),
+              Text(
+                '2. Get a YouTube Data API v3 Key',
+                style: TextStyle(
+                  color: Color(0xFFFFD60A),
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                ),
+              ),
+              SizedBox(height: 6),
+              Text(
+                '• Open console.cloud.google.com and create a project.\n'
+                '• Search for "YouTube Data API v3" and click Enable.\n'
+                '• Go to APIs & Services → Credentials → Create credentials → API key.\n'
+                '• Under API restrictions, select only YouTube Data API v3.\n'
+                '• Copy the key and paste it into SingQ.\n\n'
+                'Default free quota: 100 searches/day (resets at midnight Pacific Time).',
+                style: TextStyle(fontSize: 13.5, height: 1.45),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text(
+              'Got it',
+              style: TextStyle(color: Color(0xFFFFD60A)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final host = _localIp ?? '<phone-ip>';
@@ -224,7 +371,19 @@ class _HostHomePageState extends State<HostHomePage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('SingQ'),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              'assets/singq_logo.png',
+              width: 28,
+              height: 28,
+              fit: BoxFit.contain,
+            ),
+            const SizedBox(width: 8),
+            const Text('SingQ'),
+          ],
+        ),
         backgroundColor: const Color(0xFF14213D),
         actions: [
           IconButton(
@@ -242,24 +401,66 @@ class _HostHomePageState extends State<HostHomePage> {
                 setState(() => _showQrCodes = !_showQrCodes);
               },
             ),
+          IconButton(
+            tooltip: 'Setup Guide',
+            icon: const Icon(Icons.help_outline),
+            onPressed: _showTutorialDialog,
+          ),
         ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           if (_showApiKeyField) ...[
-            TextField(
-              controller: _apiKeyController,
-              obscureText: true,
+            DropdownButtonFormField<bool>(
+              initialValue: _useSharedApiKey,
               decoration: const InputDecoration(
-                labelText: 'YouTube Data API v3 Key',
+                labelText: 'YouTube API Key Source',
                 border: OutlineInputBorder(),
-                helperText: 'Keep empty only if testing the queue UI.',
+                isDense: true,
               ),
+              items: [
+                DropdownMenuItem(
+                  value: true,
+                  enabled: !_sharedKeyDisabled,
+                  child: Text(
+                    _sharedKeyDisabled
+                        ? 'Shared API key ($_sharedSearchesUsed/$_effectiveSharedLimit used - disabled)'
+                        : 'Shared API key ($_sharedSearchesRemaining/$_effectiveSharedLimit left)',
+                  ),
+                ),
+                const DropdownMenuItem(
+                  value: false,
+                  child: Text('Use my own API key'),
+                ),
+              ],
               onChanged: (value) {
-                _server.youtubeApiKey = value.trim();
+                if (value == null || (value && _sharedKeyDisabled)) return;
+                setState(() {
+                  _useSharedApiKey = value;
+                  _server.youtubeApiKey = _activeApiKey;
+                  _searchesRemaining = _server.searchesRemainingToday;
+                });
               },
             ),
+            if (!_useSharedApiKey) ...[
+              const SizedBox(height: 10),
+              TextField(
+                controller: _apiKeyController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'YouTube Data API v3 Key',
+                  border: OutlineInputBorder(),
+                  helperText: 'Keep empty only if testing the queue UI.',
+                ),
+                onChanged: (value) {
+                  setState(() {
+                    _server.youtubeApiKey = value.trim();
+                    _searchesRemaining = _server.searchesRemainingToday;
+                  });
+                },
+              ),
+            ],
             const SizedBox(height: 12),
           ],
           FilledButton.icon(
@@ -335,6 +536,34 @@ class _HostHomePageState extends State<HostHomePage> {
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 ),
                 child: const Text('Search'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _useSharedApiKey
+                      ? 'Trial searches left: $_sharedSearchesRemaining / $_effectiveSharedLimit'
+                      : 'Daily API searches left: $_searchesRemaining / ${_server.dailySearchLimit}',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: (_useSharedApiKey
+                                    ? _sharedSearchesRemaining <= 2
+                                    : _searchesRemaining <= 15)
+                            ? Colors.orangeAccent
+                            : const Color(0xFFB8C4E0),
+                      ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _showRewardedAdPlaceholder,
+                icon: const Icon(Icons.ondemand_video, size: 16),
+                label: const Text('Watch ad (+5)'),
+                style: TextButton.styleFrom(
+                  foregroundColor: const Color(0xFFFFD60A),
+                  visualDensity: VisualDensity.compact,
+                ),
               ),
             ],
           ),

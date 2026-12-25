@@ -34,6 +34,7 @@ async function search(){
       +encodeURIComponent(term+' karaoke')+'&key='+key);
     const j=await r.json();
     if(j.error)throw new Error(j.error.message);
+    fetch('/searched',{method:'POST'}).catch(()=>{});
     $('results').textContent=j.items.length?'':'No songs found. Try other words.';
     for(const v of j.items){
       const t=new DOMParser().parseFromString(v.snippet.title,'text/html').body.textContent;

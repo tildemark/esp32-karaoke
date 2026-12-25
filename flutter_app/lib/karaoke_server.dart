@@ -27,22 +27,64 @@ class KaraokeServer {
     required this.youtubeApiKey,
     this.port = 8080,
     this.maxSongs = 30,
+    this.dailySearchLimit = 100,
     this.onQueueChanged,
+    this.onSearchCountChanged,
   });
 
   String youtubeApiKey;
   final int port;
   final int maxSongs;
+  final int dailySearchLimit;
   final void Function(List<Song> queue)? onQueueChanged;
+  final void Function(int used, int remaining)? onSearchCountChanged;
 
   HttpServer? _server;
   String _remoteHtml = '';
   String _tvHtml = '';
   final List<Song> _queue = [];
   int _nextUid = 1;
+  String _searchDayKey = '';
+  final Map<String, int> _searchesUsedByKey = {};
 
   bool get isRunning => _server != null;
   List<Song> get queue => List.unmodifiable(_queue);
+
+  String _currentPacificDayKey() {
+    final pt = DateTime.now().toUtc().subtract(const Duration(hours: 8));
+    return '${pt.year}-${pt.month.toString().padLeft(2, '0')}-${pt.day.toString().padLeft(2, '0')}';
+  }
+
+  void _syncSearchDay() {
+    final today = _currentPacificDayKey();
+    if (_searchDayKey != today) {
+      _searchDayKey = today;
+      _searchesUsedByKey.clear();
+    }
+  }
+
+  int get searchesUsedToday {
+    _syncSearchDay();
+    final key = youtubeApiKey.trim();
+    if (key.isEmpty) return 0;
+    return _searchesUsedByKey[key] ?? 0;
+  }
+
+  int get searchesRemainingToday {
+    final remaining = dailySearchLimit - searchesUsedToday;
+    return remaining < 0 ? 0 : remaining;
+  }
+
+  void recordSearch([String? apiKey]) {
+    _syncSearchDay();
+    final key = (apiKey ?? youtubeApiKey).trim();
+    if (key.isEmpty) return;
+    final used = (_searchesUsedByKey[key] ?? 0) + 1;
+    _searchesUsedByKey[key] = used;
+    if (key == youtubeApiKey.trim()) {
+      onSearchCountChanged?.call(used, searchesRemainingToday);
+    }
+  }
 
   static final RegExp _videoIdPattern = RegExp(r'^[A-Za-z0-9_-]{11}$');
 
@@ -139,6 +181,19 @@ class KaraokeServer {
           }
           res.headers.contentType = ContentType.text;
           res.write('ok');
+        case '/searched':
+          if (req.method != 'POST') {
+            res.statusCode = HttpStatus.methodNotAllowed;
+            res.write('method not allowed');
+            break;
+          }
+          recordSearch();
+          res.headers.contentType = ContentType.json;
+          res.write(jsonEncode({
+            'used': searchesUsedToday,
+            'remaining': searchesRemainingToday,
+            'limit': dailySearchLimit,
+          }));
         default:
           res.statusCode = HttpStatus.notFound;
           res.write('not found');
