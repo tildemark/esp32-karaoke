@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SingQ — Turn your phone into a karaoke host</title>
+  <meta name="description" content="No ESP32 or extra hardware needed. Run a home karaoke server right from your phone, scan QR codes to queue songs, and sing on any TV browser.">
+  <link rel="icon" type="image/svg+xml" href="singq_logo.svg">
+  <style>
+    :root {
+      --bg: #14213d;
+      --surface: #1d2d50;
+      --border: #2e426e;
+      --gold: #ffd60a;
+      --gold-hover: #ffdf3d;
+      --text: #ffffff;
+      --muted: #b8c4e0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .container {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    header {
+      padding: 20px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand img {
+      width: 36px;
+      height: 36px;
+    }
+
+    .nav-link {
+      color: var(--muted);
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+    .nav-link:hover { color: var(--gold); }
+
+    .hero {
+      padding: 56px 0 48px;
+      text-align: center;
+    }
+
+    .hero-logo {
+      width: 120px;
+      height: 120px;
+      margin-bottom: 20px;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.1rem, 5vw, 3.2rem);
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      margin-bottom: 16px;
+    }
+
+    .hero h1 span { color: var(--gold); }
+
+    .hero p {
+      max-width: 600px;
+      margin: 0 auto 32px;
+      font-size: 1.1rem;
+      color: var(--muted);
+    }
+
+    .cta-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      justify-content: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px 26px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 1rem;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--gold);
+      color: var(--bg);
+    }
+    .btn-primary:hover { background: var(--gold-hover); }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { border-color: var(--gold); }
+
+    .cta-note {
+      margin-top: 14px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    section {
+      padding: 40px 0;
+    }
+
+    section h2 {
+      font-size: 1.5rem;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .card h3 {
+      font-size: 1.05rem;
+      margin-bottom: 8px;
+      color: var(--gold);
+    }
+
+    .card p {
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      counter-reset: step;
+    }
+
+    .step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      position: relative;
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--gold);
+      color: var(--bg);
+      font-weight: 800;
+      font-size: 0.9rem;
+      margin-bottom: 10px;
+    }
+
+    .step h3 {
+      font-size: 1.05rem;
+      margin-bottom: 6px;
+    }
+
+    .step p {
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      margin-top: 40px;
+      padding: 24px 0 40px;
+      text-align: center;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    footer a {
+      color: var(--gold);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <a class="brand" href="/">
+        <img src="singq_logo.svg" alt="SingQ logo">
+        <span>SingQ</span>
+      </a>
+      <a class="nav-link" href="https://github.com/tildemark/esp32-karaoke" target="_blank" rel="noopener">GitHub</a>
+    </header>
+
+    <main>
+      <section class="hero">
+        <img class="hero-logo" src="singq_logo.svg" alt="SingQ">
+        <h1>Home karaoke from your phone. <span>No hardware needed.</span></h1>
+        <p>
+          SingQ turns your Android phone into a local Wi-Fi karaoke server. Friends scan a QR code to search and queue songs while your TV or laptop plays them straight from YouTube.
+        </p>
+
+        <div class="cta-group">
+          <a class="btn btn-primary" href="https://github.com/tildemark/esp32-karaoke/releases/latest">
+            Download APK
+          </a>
+          <a class="btn btn-secondary" href="#" aria-disabled="true">
+            Google Play (Coming soon)
+          </a>
+        </div>
+        <p class="cta-note">
+          Free &amp; open source · Android · Bring your own YouTube Data API v3 key
+        </p>
+      </section>
+
+      <section>
+        <h2>How it works</h2>
+        <div class="steps">
+          <div class="step">
+            <div class="step-num">1</div>
+            <h3>Start the host</h3>
+            <p>Open SingQ on one phone connected to your Wi-Fi, enter your YouTube API key, and tap <strong>Start Karaoke Server</strong>.</p>
+          </div>
+          <div class="step">
+            <div class="step-num">2</div>
+            <h3>Open the TV player</h3>
+            <p>Scan the <strong>TV / Laptop Player</strong> QR code on a smart TV or laptop browser and click <strong>Start karaoke</strong>.</p>
+          </div>
+          <div class="step">
+            <div class="step-num">3</div>
+            <h3>Queue &amp; sing</h3>
+            <p>Guests scan the <strong>Phones (Remote)</strong> QR code to search and add songs—or search right from the host phone.</p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Features</h2>
+        <div class="grid">
+          <div class="card">
+            <h3>No ESP32 required</h3>
+            <p>Everything runs locally on your phone over Wi-Fi—no extra boards, cables, or cloud servers.</p>
+          </div>
+          <div class="card">
+            <h3>QR code joining</h3>
+            <p>No app install needed for guests. Any phone browser on the same Wi-Fi can search and add songs.</p>
+          </div>
+          <div class="card">
+            <h3>Host controls</h3>
+            <p>Search directly on the host phone, skip or clear the queue, and hide the API key or QR codes for more space.</p>
+          </div>
+          <div class="card">
+            <h3>Auto-play TV view</h3>
+            <p>The TV player automatically advances through up to 30 queued karaoke songs from YouTube.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        SingQ · <a href="https://singq.sanchez.ph">singq.sanchez.ph</a> ·
+        <a href="privacy.html">Privacy Policy</a> ·
+        <a href="terms.html">Terms of Service</a> ·
+        Built on <a href="https://github.com/kentcolonia/esp32-karaoke" target="_blank" rel="noopener">esp32-karaoke</a>
+      </p>
+    </footer>
+  </div>
+</body>
+</html>

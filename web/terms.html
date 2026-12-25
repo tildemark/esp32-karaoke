@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Terms of Service — SingQ</title>
+  <link rel="icon" type="image/svg+xml" href="singq_logo.svg">
+  <style>
+    :root {
+      --bg: #14213d;
+      --surface: #1d2d50;
+      --border: #2e426e;
+      --gold: #ffd60a;
+      --text: #ffffff;
+      --muted: #b8c4e0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    a { color: var(--gold); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 760px; margin: 0 auto; padding: 24px 20px 64px; }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 36px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 800; font-size: 1.15rem; }
+    .brand:hover { text-decoration: none; }
+    .brand img { width: 32px; height: 32px; }
+    h1 { font-size: 2rem; margin-bottom: 6px; }
+    .updated { color: var(--muted); font-size: 0.9rem; margin-bottom: 28px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+    }
+    h2 { font-size: 1.15rem; color: var(--gold); margin: 22px 0 8px; }
+    h2:first-child { margin-top: 0; }
+    p, li { color: var(--muted); font-size: 0.96rem; }
+    ul { margin: 8px 0 0 20px; }
+    li { margin-bottom: 6px; }
+    footer {
+      border-top: 1px solid var(--border);
+      margin-top: 40px;
+      padding-top: 20px;
+      text-align: center;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <a class="brand" href="/">
+        <img src="singq_logo.svg" alt="SingQ logo">
+        <span>SingQ</span>
+      </a>
+      <a href="/">← Back to Home</a>
+    </header>
+
+    <h1>Terms of Service</h1>
+    <p class="updated">Last updated: December 25, 2026</p>
+
+    <div class="card">
+      <h2>1. Acceptance of Terms</h2>
+      <p>By downloading, installing, or using SingQ, you agree to these Terms of Service. If you do not agree, do not use the app.</p>
+
+      <h2>2. Use of the App</h2>
+      <p>SingQ is provided for personal, non-commercial home karaoke use on your local Wi-Fi network. You are responsible for:</p>
+      <ul>
+        <li>Providing and managing your own YouTube Data API v3 key and its daily quota.</li>
+        <li>Using SingQ only on trusted Wi-Fi networks, as the app serves your API key and queue controls over local HTTP without authentication.</li>
+        <li>Complying with the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms of Service</a> and all applicable copyright laws when searching for or playing videos.</li>
+      </ul>
+
+      <h2>3. Content</h2>
+      <p>SingQ does not host, store, or distribute any audio or video content. All videos are streamed directly from YouTube through the YouTube IFrame Player API and remain the property of their respective owners.</p>
+
+      <h2>4. Disclaimer of Warranties</h2>
+      <p>SingQ is provided <strong>"as is"</strong> and <strong>"as available"</strong> without warranties of any kind, express or implied, including reliability, availability, or fitness for a particular purpose.</p>
+
+      <h2>5. Limitation of Liability</h2>
+      <p>To the fullest extent permitted by law, the creators of SingQ shall not be liable for any damages arising from your use of the app, including unauthorized use of your API key on a shared network or interruption of YouTube services.</p>
+
+      <h2>6. Changes to These Terms</h2>
+      <p>We may update these Terms of Service from time to time. Continued use of the app after changes are posted constitutes acceptance of the revised terms.</p>
+
+      <h2>7. Contact</h2>
+      <p>For questions or issues, please visit <a href="https://github.com/tildemark/esp32-karaoke/issues" target="_blank" rel="noopener">GitHub Issues</a>.</p>
+    </div>
+
+    <footer>
+      <p>
+        <a href="/">Home</a> ·
+        <a href="privacy.html">Privacy Policy</a> ·
+        <a href="terms.html">Terms of Service</a>
+      </p>
+    </footer>
+  </div>
+</body>
+</html>

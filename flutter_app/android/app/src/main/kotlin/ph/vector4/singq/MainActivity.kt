@@ -1,4 +1,4 @@
-package com.karaoke.karaoke_host
+package ph.vector4.singq
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -81,3 +81,23 @@ To forget the saved network, press **EN**, wait about 2 seconds, then hold **BOO
 - **Never commit your real API key.** Put the placeholder back before pushing.
 - Anyone on the same Wi-Fi can read the key and control the queue. Use a trusted network and do not expose the ESP32 to the internet.
 - Change the `Karaoke-Setup` password in the code if you like (at least 8 characters).
+
+## SingQ Landing Page (`/web`)
+
+The `web/` folder contains the static landing page, Privacy Policy, and Terms of Service for GitHub Pages (`https://singq.sanchez.ph`).
+
+### Run locally
+
+Using Python:
+```powershell
+cd web
+python -m http.server 8000
+```
+Then open <http://localhost:8000> in your browser.
+
+Or simply open `web/index.html` directly in your browser.
+
+### Host on GitHub Pages
+
+1. Point the `singq` DNS `CNAME` record for `sanchez.ph` to `tildemark.github.io` (`web/CNAME` is already set to `singq.sanchez.ph`).
+2. In GitHub **Settings > Pages**, set **Custom domain** to `singq.sanchez.ph` and deploy the `web/` folder.

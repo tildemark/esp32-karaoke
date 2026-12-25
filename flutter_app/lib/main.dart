@@ -6,6 +6,7 @@ import 'package:network_info_plus/network_info_plus.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import 'karaoke_server.dart';
+import 'splash_screen.dart';
 
 void main() {
   runApp(const KaraokeHostApp());
@@ -17,7 +18,7 @@ class KaraokeHostApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Karaoke Host',
+      title: 'SingQ',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFFFFD60A),
@@ -26,7 +27,7 @@ class KaraokeHostApp extends StatelessWidget {
         scaffoldBackgroundColor: const Color(0xFF14213D),
         useMaterial3: true,
       ),
-      home: const HostHomePage(),
+      home: const SplashScreen(nextPage: HostHomePage()),
     );
   }
 }
@@ -223,7 +224,7 @@ class _HostHomePageState extends State<HostHomePage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Karaoke Host'),
+        title: const Text('SingQ'),
         backgroundColor: const Color(0xFF14213D),
         actions: [
           IconButton(
