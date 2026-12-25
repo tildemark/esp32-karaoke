@@ -7,13 +7,18 @@
 body{margin:0 auto;max-width:900px;padding:16px;font-family:system-ui,sans-serif;background:#14213d;color:#fff}
 input,button{font:inherit;padding:12px;border:0;border-radius:6px}
 input{width:100%;box-sizing:border-box;margin-bottom:8px}
-button{background:#ffd60a;color:#14213d;font-weight:700}
+button{background:#ffd60a;color:#14213d;font-weight:700;cursor:pointer}
+button:focus{outline:4px solid #fff;outline-offset:3px}
+#start{width:100%;font-size:1.35rem;padding:18px;margin:12px 0}
 .row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #33456e}
 .row span{flex:1}.row img{width:96px}
 #player{width:100%;aspect-ratio:16/9;height:auto}
+#toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-140%);background:#ffd60a;color:#14213d;font-weight:800;font-size:1.15rem;padding:12px 24px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.45);z-index:9999;pointer-events:none;transition:transform .3s ease,opacity .3s ease;opacity:0;max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast.show{transform:translateX(-50%) translateY(0);opacity:1}
 </style>
+<div id="toast"></div>
 <h2 id="now">Press Start</h2>
-<button id="start">Start karaoke</button>
+<button id="start" autofocus>Start karaoke</button>
 <div id="player"></div>
 <p id="next"></p>
 <p>Add songs from your phone: <b id="url"></b></p>
@@ -24,7 +29,11 @@ window.onerror=m=>{document.getElementById('now').textContent='Error: '+m};
 <script>
 const $=i=>document.getElementById(i);
 $('url').textContent='http://'+location.host;
-let player,ready=false,cur=0;
+let player,ready=false,cur=0,seen=new Set(),firstLoad=true,toastTimer=0;
+function showToast(msg){
+  const t=$('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),4000);
+}
 const done=()=>fetch('/done?uid='+cur,{method:'POST'});
 $('start').onclick=()=>{
   if(!window.YT||!YT.Player){$('now').textContent='YouTube has not loaded. Check the internet or ad blocker, then reload.';return}
@@ -34,6 +43,10 @@ $('start').onclick=()=>{
 async function poll(){
   try{
     const l=await (await fetch('/q')).json(), s=l[0];
+    if(!firstLoad){
+      for(const x of l){if(!seen.has(x.uid))showToast('Added: '+x.title)}
+    }
+    seen=new Set(l.map(x=>x.uid));firstLoad=false;
     $('next').textContent=l[1]?'Next: '+l[1].title:'';
     if(!s){
       $('now').textContent='Waiting for a song';

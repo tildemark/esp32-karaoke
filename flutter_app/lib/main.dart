@@ -285,13 +285,13 @@ class _HostHomePageState extends State<HostHomePage> {
 
     try {
       final ip = await _findLocalIp();
-      await _server.start();
+      await _server.start(preferredIp: ip);
       setState(() {
         _localIp = ip;
         _running = true;
         _statusMessage = apiKey.isEmpty
             ? 'Running, but YouTube API key is empty.'
-            : 'Server running on port ${_server.port}.';
+            : 'Server running on port ${_server.activePort}.';
       });
     } catch (e) {
       setState(() {
@@ -366,7 +366,7 @@ class _HostHomePageState extends State<HostHomePage> {
   @override
   Widget build(BuildContext context) {
     final host = _localIp ?? '<phone-ip>';
-    final remoteUrl = 'http://$host:${_server.port}';
+    final remoteUrl = 'http://$host:${_server.activePort}';
     final tvUrl = '$remoteUrl/tv';
 
     return Scaffold(

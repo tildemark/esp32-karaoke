@@ -40,6 +40,7 @@ class KaraokeServer {
   final void Function(int used, int remaining)? onSearchCountChanged;
 
   HttpServer? _server;
+  int? _activePort;
   String _remoteHtml = '';
   String _tvHtml = '';
   final List<Song> _queue = [];
@@ -48,6 +49,7 @@ class KaraokeServer {
   final Map<String, int> _searchesUsedByKey = {};
 
   bool get isRunning => _server != null;
+  int get activePort => _activePort ?? port;
   List<Song> get queue => List.unmodifiable(_queue);
 
   String _currentPacificDayKey() {
@@ -88,19 +90,38 @@ class KaraokeServer {
 
   static final RegExp _videoIdPattern = RegExp(r'^[A-Za-z0-9_-]{11}$');
 
-  Future<void> start() async {
+  Future<void> start({String? preferredIp}) async {
     if (_server != null) return;
     _remoteHtml = await rootBundle.loadString('assets/remote.html');
     _tvHtml = await rootBundle.loadString('assets/tv.html');
 
-    final server = await HttpServer.bind(InternetAddress.anyIPv4, port);
-    _server = server;
-    server.listen(_handleRequest);
+    final hosts = <InternetAddress>[
+      InternetAddress.anyIPv4,
+      if (preferredIp != null && preferredIp.isNotEmpty && preferredIp != '0.0.0.0')
+        ?InternetAddress.tryParse(preferredIp),
+    ];
+    final candidates = <int>[port, port + 1, port + 2, 8888, 0];
+    Object? lastError;
+    for (final host in hosts) {
+      for (final candidate in candidates) {
+        try {
+          final server = await HttpServer.bind(host, candidate);
+          _server = server;
+          _activePort = server.port;
+          server.listen(_handleRequest);
+          return;
+        } catch (e) {
+          lastError = e;
+        }
+      }
+    }
+    throw lastError ?? const SocketException('Could not bind HTTP server');
   }
 
   Future<void> stop() async {
     final server = _server;
     _server = null;
+    _activePort = null;
     await server?.close(force: true);
   }
 
